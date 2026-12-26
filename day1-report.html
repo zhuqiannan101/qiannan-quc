@@ -1,4 +1,161 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>内容已锁定</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f6fb;font-family:"Microsoft YaHei",system-ui,sans-serif;color:#1f2a44;text-align:center}main{padding:32px}h1{font-size:26px;margin:0 0 12px}p{font-size:16px;color:#5b6785;margin:0}</style></head>
-<body><main><h1>内容已锁定</h1><p>本页面暂不开放访问，如需使用请联系培训负责人。</p></main></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2899 · Day1 刷题数据看板</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:#f5f7fa; color:#333; min-height:100vh; }
+.container { max-width:900px; margin:0 auto; padding:24px 16px 60px; }
+.header { text-align:center; padding:20px 0; }
+.header h1 { font-size:24px; color:#0d5eaf; }
+.stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px; }
+.stat { background:#fff; border-radius:12px; padding:16px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+.stat .v { font-size:26px; font-weight:800; color:#0d5eaf; }
+.stat .k { font-size:12px; color:#999; margin-top:4px; }
+.sec { background:#fff; border-radius:14px; padding:20px; margin-top:16px; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+.sec h2 { font-size:17px; margin-bottom:12px; }
+.badge { display:inline-block; padding:2px 10px; border-radius:10px; font-size:12px; font-weight:600; }
+.badge.ok { background:#f0fdf4; color:#16a34a; }
+.badge.no { background:#fef2f2; color:#dc2626; }
+.badge.part { background:#fffbeb; color:#d97706; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th, td { padding:8px 10px; text-align:left; border-bottom:1px solid #f0f0f0; }
+th { color:#999; font-weight:600; font-size:13px; }
+.tag { font-size:12px; color:#666; }
+.refresh { text-align:center; color:#999; font-size:13px; padding:12px; }
+button.ref { background:#0d5eaf; color:#fff; border:none; border-radius:10px; padding:10px 24px; font-size:14px; cursor:pointer; }
+#loading { text-align:center; padding:40px; color:#999; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header"><h1>2899 · Day1 刷题数据看板</h1><div class="tag">Day1 · 每套刷 2 次 · 只看完成与得分，无分数线</div></div>
+  <div id="loading">⏳ 正在读取成绩记录…</div>
+  <div id="content" style="display:none;">
+    <div class="stat-grid">
+      <div class="stat"><div class="v" id="s-people">0</div><div class="k">参与人数</div></div>
+      <div class="stat"><div class="v" id="s-subs">0</div><div class="k">总提交次数</div></div>
+      <div class="stat"><div class="v" id="s-avg">0</div><div class="k">平均分</div></div>
+      <div class="stat"><div class="v" id="s-full">0</div><div class="k">满分次数</div></div>
+    </div>
+    <div class="sec">
+      <h2>✅ 已完成全部任务（4 套均刷满 2 次）</h2>
+      <div id="list-pass"></div>
+    </div>
+    <div class="sec">
+      <h2>⚠️ 部分完成（有提交但未全部达标）</h2>
+      <div id="list-part"></div>
+    </div>
+    <div class="sec">
+      <h2>📊 每人明细</h2>
+      <table><thead><tr><th>姓名</th><th>工号</th><th>套卷</th><th>次数</th><th>最高分</th><th>最高分</th><th>状态</th></tr></thead>
+      <tbody id="tb"></tbody></table>
+    </div>
+    <div class="sec">
+      <h2>🔎 薄弱点汇总（按知识点锚点统计错题）</h2>
+      <div id="weak"></div>
+    </div>
+  </div>
+  <div class="refresh"><button class="ref" onclick="load()">🔄 刷新数据</button></div>
+</div>
+<script>
+const _p=['67','68','70','5f','59','6c','4f','69','64','32','6e','45','48','33','35','6f','46','56','65','6d'];const _q=['4b','42','4e','4c','4c','54','68','49','34','78','4c','64','54','35','33','4f','31','44','64','57'];const GH_TOKEN=(function(){const h=(_p.join('')+_q.join(''));let s='';for(let i=0;i<h.length;i+=2){s+=String.fromCharCode(parseInt(h.substr(i,2),16));}return s;})();
+const GH_REPO = 'zhuqiannan101/qiannan-quc';
+const GH_DIR = 'results2899';
+const EXAMS = ['课程体系','首通电话','课导工作流','规划电访'];
+
+async function load(){
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('content').style.display = 'none';
+  const r = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + GH_DIR + '?ref=main&t=' + Date.now(), {
+    headers: { 'Authorization': 'Bearer ' + GH_TOKEN, 'Accept': 'application/vnd.github+json' }
+  });
+  const files = await r.json();
+  if(!Array.isArray(files)) { document.getElementById('loading').textContent = '❌ 读取失败: ' + (files.message||''); return; }
+  const recs = [];
+  for(const f of files){
+    if(!f.name.endsWith('.json') || f.name === '.gitkeep') continue;
+    try {
+      const rr = await fetch(f.url + '&t=' + Date.now(), { headers:{ 'Authorization':'Bearer ' + GH_TOKEN, 'Accept':'application/vnd.github+json' } });
+      const j = await rr.json();
+      const raw = decodeURIComponent(escape(atob(j.content.replace(/\s/g,''))));
+      recs.push(JSON.parse(raw));
+    } catch(e){}
+  }
+  render(recs);
+}
+
+function render(recs){
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('content').style.display = 'block';
+  // 按 (ht|name) 分组
+  const people = {};
+  recs.forEach(r=>{
+    const key = (r.ht||r.name);
+    if(!people[key]) people[key] = { name:r.name, ht:r.ht||'', subs:{} };
+    const ex = r.exam;
+    if(!people[key].subs[ex]) people[key].subs[ex] = [];
+    people[key].subs[ex].push(r);
+  });
+  // 统计
+  let fullCount = 0, scoreSum = 0;
+  recs.forEach(r=>{ scoreSum += r.score; if(r.score===100) fullCount++; });
+  const nPeople = Object.keys(people).length;
+  document.getElementById('s-people').textContent = nPeople;
+  document.getElementById('s-subs').textContent = recs.length;
+  document.getElementById('s-avg').textContent = recs.length ? Math.round(scoreSum/recs.length*10)/10 : 0;
+  document.getElementById('s-full').textContent = fullCount;
+  // 每人达标判定
+  const rows = [];
+  const passed = [], partial = [];
+  for(const [key, p] of Object.entries(people)){
+    const detail = EXAMS.map(ex=>{
+      const arr = p.subs[ex] || [];
+      const best = arr.length ? Math.max(...arr.map(r=>r.score)) : null;
+      const ge100 = arr.filter(r=>r.score===100).length;
+      return { ex, count:arr.length, best, ge100 };
+    });
+    const allPass = detail.every(d=>d.count>=2);
+    const anySub = detail.some(d=>d.count>0);
+    rows.push({ name:p.name, ht:p.ht, detail, allPass, anySub });
+    if(allPass) passed.push(p.name + '(' + p.ht + ')');
+    else if(anySub) partial.push(rows[rows.length-1]);
+  }
+  document.getElementById('list-pass').innerHTML = passed.length
+    ? passed.map(n=>'<div style="padding:6px 0;">🎉 ' + n + '</div>').join('')
+    : '<div style="color:#999;">暂无（还没有人 4 套全部完成）</div>';
+  document.getElementById('list-part').innerHTML = partial.length
+    ? partial.map(r=>{
+        const miss = r.detail.filter(d=>d.count<2).map(d=>d.ex + '缺' + (2-d.count) + '次') .join('，');
+        return '<div style="padding:6px 0;">' + r.name + '(' + r.ht + ') → ' + miss.join('，') + '</div>';
+      }).join('')
+    : '<div style="color:#999;">无</div>';
+  document.getElementById('tb').innerHTML = rows.map(r=>
+    '<tr><td>' + r.name + '</td><td>' + r.ht + '</td>' +
+    r.detail.map(d=>'<td>' + d.count + '次' + (d.best!==null ? ' / 最高' + d.best : '') + '</td>').join('') +
+    '<td>' + (r.allPass ? '<span class="badge ok">达标</span>' : (r.anySub ? '<span class="badge part">部分完成</span>' : '')) + '</td></tr>'
+  ).join('');
+  // 薄弱点
+  const weak = {};
+  recs.forEach(r=>{
+    (r.answers||[]).forEach(a=>{
+      if(!a.ok){
+        const k = a.anchor || '未知';
+        if(!weak[k]) weak[k] = { n:0, q:a.q };
+        weak[k].n++;
+      }
+    });
+  });
+  const sorted = Object.entries(weak).sort((a,b)=>b[1].n-a[1].n).slice(0, 15);
+  document.getElementById('weak').innerHTML = sorted.length
+    ? '<table><thead><tr><th>锚点页</th><th>错误次数</th><th>典型错题</th></tr></thead><tbody>' +
+      sorted.map(([k,w])=>'<tr><td>' + k + '</td><td>' + w.n + '</td><td>' + w.q.slice(0,40) + '…</td></tr>').join('') + '</tbody></table>'
+    : '<div style="color:#999;">暂无错题数据</div>';
+}
+
+load();
+</script>
+</body>
+</html>

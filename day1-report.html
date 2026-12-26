@@ -41,7 +41,7 @@ button.ref { background:#0d5eaf; color:#fff; border:none; border-radius:10px; pa
       <div class="stat"><div class="v" id="s-full">0</div><div class="k">满分次数</div></div>
     </div>
     <div class="sec">
-      <h2>✅ 已完成全部任务（4 套均刷满 2 次）</h2>
+      <h2>✅ 已完成全部任务（5 套均刷满 2 次）</h2>
       <div id="list-pass"></div>
     </div>
     <div class="sec">
@@ -64,7 +64,7 @@ button.ref { background:#0d5eaf; color:#fff; border:none; border-radius:10px; pa
 const _p=['67','68','70','5f','59','6c','4f','69','64','32','6e','45','48','33','35','6f','46','56','65','6d'];const _q=['4b','42','4e','4c','4c','54','68','49','34','78','4c','64','54','35','33','4f','31','44','64','57'];const GH_TOKEN=(function(){const h=(_p.join('')+_q.join(''));let s='';for(let i=0;i<h.length;i+=2){s+=String.fromCharCode(parseInt(h.substr(i,2),16));}return s;})();
 const GH_REPO = 'zhuqiannan101/qiannan-quc';
 const GH_DIR = 'results2899';
-const EXAMS = ['课程体系','首通电话','课导工作流','规划电访'];
+const EXAMS = ['课程体系','首通电话','课导工作流','规划电访','升学与赛事解读'];
 
 async function load(){
   document.getElementById('loading').style.display = 'block';
@@ -125,7 +125,7 @@ function render(recs){
   }
   document.getElementById('list-pass').innerHTML = passed.length
     ? passed.map(n=>'<div style="padding:6px 0;">🎉 ' + n + '</div>').join('')
-    : '<div style="color:#999;">暂无（还没有人 4 套全部完成）</div>';
+    : '<div style="color:#999;">暂无（还没有人 5 套全部完成）</div>';
   document.getElementById('list-part').innerHTML = partial.length
     ? partial.map(r=>{
         const miss = r.detail.filter(d=>d.count<2).map(d=>d.ex + '缺' + (2-d.count) + '次') .join('，');
